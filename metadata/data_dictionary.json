@@ -1,0 +1,380 @@
+{
+  "tables": [
+    {
+      "table_name": "material_type",
+      "table_description": "物料类型配置表，用于定义零件所属的物料分类。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "物料类型主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "name",
+          "field_description": "物料类型名称",
+          "data_type": "VARCHAR(50)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "code",
+          "field_description": "物料类型编码，唯一标识",
+          "data_type": "VARCHAR(10)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "description",
+          "field_description": "物料类型描述",
+          "data_type": "TEXT",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "currency",
+      "table_description": "币别配置表，用于定义成本计算使用的货币单位。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "币别主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "name",
+          "field_description": "币别名称",
+          "data_type": "VARCHAR(50)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "code",
+          "field_description": "币别编码，唯一标识",
+          "data_type": "VARCHAR(10)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "description",
+          "field_description": "币别描述",
+          "data_type": "TEXT",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "region",
+      "table_description": "地区配置表，用于定义业务区域信息。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "地区主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "name",
+          "field_description": "地区名称",
+          "data_type": "VARCHAR(50)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "code",
+          "field_description": "地区编码，唯一标识",
+          "data_type": "VARCHAR(10)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "description",
+          "field_description": "地区描述",
+          "data_type": "TEXT",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "unit",
+      "table_description": "单位配置表，用于定义计量单位（如个、千克、米等）。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "单位主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "name",
+          "field_description": "单位名称",
+          "data_type": "VARCHAR(50)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "code",
+          "field_description": "单位编码，唯一标识",
+          "data_type": "VARCHAR(10)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "description",
+          "field_description": "单位描述",
+          "data_type": "TEXT",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "parts",
+      "table_description": "零件主数据表，用于管理系统中的核心业务对象：零件。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "零件主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "code",
+          "field_description": "零件编码，唯一标识一个零件",
+          "data_type": "VARCHAR(100)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "name",
+          "field_description": "零件名称",
+          "data_type": "VARCHAR(100)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "description",
+          "field_description": "零件描述信息",
+          "data_type": "TEXT",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "material_type_id",
+          "field_description": "所属物料类型ID，关联 material_type 表",
+          "data_type": "INT",
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "material_type.id"
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "bom",
+      "table_description": "BOM物料清单表，用于描述父零件和子零件之间的组成关系。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "BOM记录主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "parent_part_id",
+          "field_description": "父零件ID，关联 parts 表",
+          "data_type": "INT",
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "parts.id"
+        },
+        {
+          "field_name": "child_part_id",
+          "field_description": "子零件ID，关联 parts 表",
+          "data_type": "INT",
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "parts.id"
+        },
+        {
+          "field_name": "quantity",
+          "field_description": "子零件在父零件中的用量",
+          "data_type": "DECIMAL(10,2)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    },
+    {
+      "table_name": "cost_items",
+      "table_description": "成本项表，用于记录单个零件的材料成本、制造成本、间接费用和总成本。",
+      "fields": [
+        {
+          "field_name": "id",
+          "field_description": "成本记录主键ID",
+          "data_type": "INT",
+          "is_primary_key": true,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "part_id",
+          "field_description": "所属零件ID，关联 parts 表",
+          "data_type": "INT",
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "parts.id"
+        },
+        {
+          "field_name": "currency_id",
+          "field_description": "成本货币ID，关联 currency 表",
+          "data_type": "INT",
+          "is_primary_key": false,
+          "is_foreign_key": true,
+          "references": "currency.id"
+        },
+        {
+          "field_name": "material_cost",
+          "field_description": "材料成本",
+          "data_type": "DECIMAL(12,2)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "manufacturing_cost",
+          "field_description": "制造成本",
+          "data_type": "DECIMAL(12,2)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "overhead_cost",
+          "field_description": "间接费用",
+          "data_type": "DECIMAL(12,2)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "total_cost",
+          "field_description": "总成本，由材料成本、制造成本和间接费用相加得到",
+          "data_type": "DECIMAL(12,2)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "calculation_rule",
+          "field_description": "成本计算规则描述",
+          "data_type": "VARCHAR(255)",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "created_at",
+          "field_description": "记录创建时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        },
+        {
+          "field_name": "updated_at",
+          "field_description": "记录更新时间",
+          "data_type": "DATETIME",
+          "is_primary_key": false,
+          "is_foreign_key": false
+        }
+      ]
+    }
+  ]
+}

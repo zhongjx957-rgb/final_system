@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic>=2
+PyMySQL
+anthropic
+python-docx

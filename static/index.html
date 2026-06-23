@@ -1,0 +1,2609 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>零件成本管理系统</title>
+
+<!-- Fonts: Outfit for headings, JetBrains Mono for data, system-ui for body -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS Custom Properties — Precision Industrial Theme
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --sidebar-w: 248px;
+  --sidebar-bg: #0d151c;
+  --sidebar-text: #8899aa;
+  --sidebar-active: #c49b6c;
+  --sidebar-hover: #16212b;
+
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-alt: #faf9f7;
+  --border: #e4e1da;
+  --border-light: #f0ede7;
+
+  --accent: #b8753e;
+  --accent-light: #f5ede3;
+  --accent-glow: rgba(184, 117, 62, 0.15);
+  --accent-strong: #9a5d2c;
+
+  --text: #1c1c1c;
+  --text-secondary: #6e6e6e;
+  --text-muted: #999999;
+
+  --success: #3d8b5e;
+  --success-bg: #edf7f1;
+  --danger: #c94040;
+  --danger-bg: #fdf2f2;
+  --warning: #c4943a;
+  --warning-bg: #fdf7ed;
+  --info: #3a7ca5;
+  --info-bg: #edf5fa;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+
+  --shadow-xs: 0 1px 2px rgba(0,0,0,.04);
+  --shadow-sm: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow: 0 4px 12px rgba(0,0,0,.05), 0 1px 3px rgba(0,0,0,.04);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.04);
+  --shadow-xl: 0 24px 48px rgba(0,0,0,.12);
+
+  --font-heading: 'Outfit', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --transition: 180ms cubic-bezier(.4,0,.2,1);
+  --transition-slow: 300ms cubic-bezier(.4,0,.2,1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Reset & Base
+   ═══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* Subtle dot-grid pattern on body — engineering paper aesthetic */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: .28;
+  background-image: radial-gradient(circle, #c8c4bb 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font: inherit; border: none; background: none; }
+input, select, textarea { font: inherit; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Scrollbar
+   ═══════════════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d0ccc4; border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: #b5b0a8; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Sidebar
+   ═══════════════════════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  background: var(--sidebar-bg);
+  color: var(--sidebar-text);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 100;
+  border-right: 1px solid rgba(255,255,255,.06);
+  overflow-y: auto;
+}
+
+.sidebar-brand {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+
+.sidebar-brand h1 {
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #e8e4de;
+  letter-spacing: .01em;
+  line-height: 1.3;
+}
+
+.sidebar-brand span {
+  display: block;
+  font-size: .7rem;
+  font-weight: 400;
+  color: var(--sidebar-text);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.sidebar-nav { flex: 1; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px; }
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: .875rem;
+  font-weight: 450;
+  color: var(--sidebar-text);
+  transition: all var(--transition);
+  position: relative;
+  cursor: pointer;
+}
+
+.nav-item:hover { background: var(--sidebar-hover); color: #c8cdd2; }
+
+.nav-item.active {
+  background: rgba(196, 155, 108, .12);
+  color: var(--sidebar-active);
+  font-weight: 550;
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  background: var(--sidebar-active);
+  border-radius: 0 3px 3px 0;
+}
+
+.nav-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.nav-icon svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.7; }
+
+.nav-badge {
+  margin-left: auto;
+  font-size: .65rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  background: rgba(196, 155, 108, .18);
+  color: var(--sidebar-active);
+  padding: 2px 7px;
+  border-radius: 10px;
+  min-width: 22px;
+  text-align: center;
+}
+
+.nav-section {
+  font-size: .62rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: rgba(255,255,255,.25);
+  padding: 16px 14px 6px;
+}
+
+.sidebar-footer {
+  padding: 16px 14px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  font-size: .7rem;
+  color: rgba(255,255,255,.2);
+  text-align: center;
+  letter-spacing: .04em;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Main Content
+   ═══════════════════════════════════════════════════════════════ */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 32px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.topbar h2 {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+
+.topbar-actions { display: flex; gap: 8px; align-items: center; }
+
+.topbar-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .78rem;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 6px rgba(61, 139, 94, .5);
+}
+
+.status-dot.error { background: var(--danger); box-shadow: 0 0 6px rgba(201, 64, 64, .5); }
+
+.content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 28px 32px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Page Sections
+   ═══════════════════════════════════════════════════════════════ */
+.page { display: none; animation: fadeSlideIn var(--transition-slow) ease; }
+.page.active { display: block; }
+
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.search-box {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  max-width: 360px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 9px 14px 9px 38px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: .85rem;
+  color: var(--text);
+  transition: all var(--transition);
+  outline: none;
+}
+
+.search-box input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+.search-box input::placeholder { color: var(--text-muted); }
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border-radius: var(--radius);
+  font-size: .84rem;
+  font-weight: 500;
+  transition: all var(--transition);
+  white-space: nowrap;
+  letter-spacing: .01em;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(184, 117, 62, .25);
+}
+.btn-primary:hover { background: var(--accent-strong); box-shadow: 0 4px 14px rgba(184, 117, 62, .35); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+.btn-secondary {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+.btn-secondary:hover { background: var(--surface-alt); border-color: #ccc; }
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+}
+.btn-danger:hover { background: #b33535; }
+
+.btn-ghost {
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+}
+.btn-ghost:hover { background: var(--surface-alt); color: var(--text); }
+
+.btn-sm { padding: 5px 12px; font-size: .78rem; border-radius: var(--radius-sm); }
+.btn-xs { padding: 3px 8px; font-size: .72rem; border-radius: 4px; }
+
+.btn-icon {
+  width: 34px; height: 34px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Cards
+   ═══════════════════════════════════════════════════════════════ */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+
+.card-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-header h3 {
+  font-family: var(--font-heading);
+  font-size: .95rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+
+.card-body { padding: 0; }
+.card-body.padded { padding: 22px; }
+
+/* Stat Cards */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-xs);
+  transition: all var(--transition);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: #d8d4cc;
+}
+
+.stat-card::after {
+  content: '';
+  position: absolute;
+  top: -20px;
+  right: -20px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  opacity: .06;
+  transition: all var(--transition-slow);
+}
+
+.stat-card:hover::after { transform: scale(1.4); opacity: .1; }
+
+.stat-card.copper::after { background: var(--accent); }
+.stat-card.teal::after { background: var(--info); }
+.stat-card.green::after { background: var(--success); }
+.stat-card.amber::after { background: var(--warning); }
+
+.stat-card .stat-icon {
+  width: 36px; height: 36px;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.stat-card .stat-icon svg { width: 18px; height: 18px; }
+
+.stat-card.copper .stat-icon { background: var(--accent-light); color: var(--accent); }
+.stat-card.teal .stat-icon { background: var(--info-bg); color: var(--info); }
+.stat-card.green .stat-icon { background: var(--success-bg); color: var(--success); }
+.stat-card.amber .stat-icon { background: var(--warning-bg); color: var(--warning); }
+
+.stat-card .stat-value {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 600;
+  letter-spacing: -.02em;
+  line-height: 1;
+}
+
+.stat-card .stat-label {
+  font-size: .78rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  letter-spacing: .01em;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Tables
+   ═══════════════════════════════════════════════════════════════ */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .84rem;
+}
+
+thead th {
+  text-align: left;
+  padding: 13px 16px;
+  font-weight: 550;
+  font-size: .76rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  background: var(--surface-alt);
+  border-bottom: 2px solid var(--border);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+}
+
+tbody td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-light);
+  color: var(--text);
+  vertical-align: middle;
+}
+
+tbody tr { transition: background var(--transition); }
+tbody tr:hover { background: var(--surface-alt); }
+
+tbody tr:last-child td { border-bottom: none; }
+
+.code-cell {
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  font-weight: 500;
+  color: var(--accent-strong);
+  background: var(--accent-light);
+  padding: 3px 8px;
+  border-radius: 3px;
+  display: inline-block;
+}
+
+.cost-cell {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  text-align: right;
+}
+
+.cost-cell.total { color: var(--accent-strong); font-weight: 600; }
+
+.actions-cell { display: flex; gap: 4px; }
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: .4; }
+.empty-state p { font-size: .88rem; }
+
+/* Loading */
+.loading-row td { text-align: center; padding: 40px; }
+
+.spinner {
+  display: inline-block;
+  width: 20px; height: 20px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin .6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════════════════════════
+   Modal
+   ═══════════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 21, 28, .6);
+  backdrop-filter: blur(4px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn .15s ease;
+}
+
+.modal-overlay.closing { animation: fadeOut .15s ease; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+.modal {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  width: 90%;
+  max-width: 520px;
+  max-height: 85vh;
+  overflow-y: auto;
+  animation: modalIn .25s cubic-bezier(.34,1.56,.64,1);
+}
+
+.modal-overlay.closing .modal { animation: modalOut .15s ease forwards; }
+
+@keyframes modalIn {
+  from { opacity: 0; transform: scale(.94) translateY(20px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes modalOut {
+  from { opacity: 1; transform: scale(1) translateY(0); }
+  to { opacity: 0; transform: scale(.94) translateY(20px); }
+}
+
+.modal-header {
+  padding: 22px 26px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.modal-header h3 {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.modal-close {
+  width: 32px; height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: var(--text-muted);
+  transition: all var(--transition);
+}
+.modal-close:hover { background: var(--surface-alt); color: var(--text); }
+
+.modal-body { padding: 22px 26px; }
+
+.modal-footer {
+  padding: 0 26px 22px;
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+/* Form */
+.form-group { margin-bottom: 16px; }
+
+.form-group label {
+  display: block;
+  font-size: .8rem;
+  font-weight: 550;
+  color: var(--text);
+  margin-bottom: 5px;
+  letter-spacing: .01em;
+}
+
+.form-group label .required {
+  color: var(--danger);
+  margin-left: 2px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 9px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: .85rem;
+  color: var(--text);
+  transition: all var(--transition);
+  outline: none;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.form-group textarea { resize: vertical; min-height: 72px; }
+
+.form-group .hint {
+  font-size: .73rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Toast
+   ═══════════════════════════════════════════════════════════════ */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 18px;
+  box-shadow: var(--shadow-lg);
+  font-size: .84rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: toastIn .3s cubic-bezier(.34,1.56,.64,1);
+  pointer-events: auto;
+  max-width: 380px;
+}
+
+.toast.success { border-left: 3px solid var(--success); }
+.toast.error { border-left: 3px solid var(--danger); }
+.toast.warning { border-left: 3px solid var(--warning); }
+
+.toast.removing { animation: toastOut .2s ease forwards; }
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(60px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(60px); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Confirm Dialog
+   ═══════════════════════════════════════════════════════════════ */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 21, 28, .5);
+  backdrop-filter: blur(3px);
+  z-index: 250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-box {
+  background: var(--surface);
+  border-radius: var(--radius-xl);
+  padding: 28px;
+  box-shadow: var(--shadow-xl);
+  text-align: center;
+  max-width: 380px;
+  width: 90%;
+}
+
+.confirm-box .confirm-icon {
+  width: 48px; height: 48px;
+  margin: 0 auto 16px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.confirm-box h4 { font-family: var(--font-heading); margin-bottom: 6px; }
+.confirm-box p { font-size: .84rem; color: var(--text-secondary); margin-bottom: 20px; }
+
+.confirm-actions { display: flex; gap: 10px; justify-content: center; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Cost Calculator Card
+   ═══════════════════════════════════════════════════════════════ */
+.calculator {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
+.calculator .calc-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.calculator .calc-result {
+  background: var(--surface-alt);
+  border-radius: var(--radius);
+  padding: 20px;
+  border: 1px solid var(--border-light);
+}
+
+.calc-result-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.calc-item {
+  padding: 10px 14px;
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-light);
+}
+
+.calc-item .calc-label {
+  font-size: .73rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.calc-item .calc-value {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.calc-item.total {
+  grid-column: 1 / -1;
+  background: var(--accent-light);
+  border-color: transparent;
+}
+
+.calc-item.total .calc-value { color: var(--accent-strong); font-size: 1.2rem; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Data Dictionary
+   ═══════════════════════════════════════════════════════════════ */
+.dict-table-card {
+  margin-bottom: 24px;
+}
+
+.dict-table-card .dict-table-name {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.dict-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dict-tag {
+  font-size: .68rem;
+  padding: 2px 7px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.dict-tag.pk { background: #fdf2e0; color: #9a6b2c; }
+.dict-tag.fk { background: #e8f0f8; color: #3a6d9a; }
+
+/* ═══════════════════════════════════════════════════════════════
+   Responsive
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .sidebar { width: 200px; }
+  :root { --sidebar-w: 200px; }
+  .main { margin-left: 200px; }
+  .content { padding: 20px; }
+  .topbar { padding: 0 20px; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .calculator { grid-template-columns: 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .sidebar { display: none; }
+  .main { margin-left: 0; }
+  :root { --sidebar-w: 0; }
+  .stat-grid { grid-template-columns: 1fr; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Tabs
+   ═══════════════════════════════════════════════════════════════ */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 4px;
+  width: fit-content;
+}
+
+.tab-btn {
+  padding: 8px 20px;
+  border-radius: var(--radius-sm);
+  font-size: .84rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  transition: all var(--transition);
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+.tab-btn:hover { color: var(--text); background: var(--surface-alt); }
+.tab-btn.active {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(184,117,62,.25);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   AI Chat Widget
+   ═══════════════════════════════════════════════════════════════ */
+   ═══════════════════════════════════════════════════════════════ */
+#chatWidget {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.chat-toggle-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(184,117,62,.4);
+  transition: all var(--transition);
+  z-index: 501;
+}
+.chat-toggle-btn:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 24px rgba(184,117,62,.5);
+}
+.chat-toggle-btn:active { transform: scale(.95); }
+
+.chat-panel {
+  width: 380px;
+  max-width: calc(100vw - 48px);
+  max-height: 560px;
+  height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-xl);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalIn .2s cubic-bezier(.34,1.56,.64,1);
+}
+
+.chat-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: .9rem;
+  background: var(--surface-alt);
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-msg {
+  display: flex;
+  max-width: 85%;
+}
+.chat-msg.user { align-self: flex-end; }
+.chat-msg.bot { align-self: flex-start; }
+
+.msg-bubble {
+  padding: 10px 16px;
+  border-radius: var(--radius);
+  font-size: .85rem;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.chat-msg.user .msg-bubble {
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.chat-msg.bot .msg-bubble {
+  background: var(--surface-alt);
+  border: 1px solid var(--border-light);
+  color: var(--text);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-msg.bot .msg-bubble p { margin: 0 0 6px; }
+.chat-msg.bot .msg-bubble p:last-child { margin-bottom: 0; }
+.chat-msg.bot .msg-bubble ul, .chat-msg.bot .msg-bubble ol { margin: 4px 0; padding-left: 18px; }
+.chat-msg.bot .msg-bubble code {
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  background: var(--accent-light);
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+.chat-input-area {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.chat-input-area input {
+  flex: 1;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: .85rem;
+  outline: none;
+  transition: all var(--transition);
+}
+.chat-input-area input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.typing-dots { display: inline-flex; gap: 3px; padding: 4px 0; }
+.typing-dots span {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: dotPulse 1.2s ease-in-out infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .2s; }
+.typing-dots span:nth-child(3) { animation-delay: .4s; }
+
+@keyframes dotPulse {
+  0%, 80%, 100% { opacity: .3; transform: scale(.8); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Sidebar
+     ═══════════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>零件成本管理</h1>
+    <span>Precision Cost System</span>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-item active" data-page="dashboard">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span>
+      概览
+    </div>
+
+    <div class="nav-section">核心业务</div>
+
+    <div class="nav-item" data-page="parts">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      零件管理
+    </div>
+
+    <div class="nav-section">基础数据</div>
+
+    <div class="nav-item" data-page="material-types">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><line x1="12" y1="22" x2="12" y2="15.5"/><polyline points="22 8.5 12 15.5 2 8.5"/></svg></span>
+      物料类型
+    </div>
+
+    <div class="nav-item" data-page="currencies">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="6" x2="12" y2="18"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 5a2.5 2.5 0 0 1-5 0"/></svg></span>
+      币别管理
+    </div>
+
+    <div class="nav-item" data-page="regions">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></span>
+      地区管理
+    </div>
+
+    <div class="nav-item" data-page="units">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><path d="M3 4h3l1.5 6h9L18 4h3"/><path d="M6.5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M16.5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></span>
+      单位管理
+    </div>
+
+    <div class="nav-section">系统</div>
+
+    <div class="nav-item" data-page="data-dictionary">
+      <span class="nav-icon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+      数据字典
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">v1.0 · Precision Cost</div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Main
+     ═══════════════════════════════════════════════════════════════ -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="pageTitle">概览</h2>
+    <div class="topbar-actions">
+      <div class="topbar-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">已连接</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content" id="contentArea">
+    <!-- Pages are rendered dynamically by JS -->
+  </div>
+</main>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Toast Container
+     ═══════════════════════════════════════════════════════════════ -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Modal Container (for create/edit forms)
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="modalRoot"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     Confirm Dialog Container
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="confirmRoot"></div>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     AI 助手浮动按钮 & 聊天面板
+     ═══════════════════════════════════════════════════════════════ -->
+<div id="chatWidget">
+  <button id="chatToggleBtn" class="chat-toggle-btn" title="AI 助手">
+    <svg id="chatIconOpen" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <svg id="chatIconClose" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+
+  <div id="chatPanel" class="chat-panel" style="display:none">
+    <div class="chat-header">
+      <span>🤖 AI 助手</span>
+      <span style="font-size:.7rem;color:var(--text-muted)">零件成本系统问答</span>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="chat-msg bot">
+        <div class="msg-bubble">你好！我是零件成本管理系统的 AI 助手，可以帮你解答系统使用、成本计算规则等问题。请问有什么可以帮你的？</div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <input type="text" id="chatInput" placeholder="输入问题..." maxlength="500">
+      <button id="chatSendBtn" class="btn btn-primary btn-sm" style="padding:7px 14px;border-radius:20px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   Configuration
+   ═══════════════════════════════════════════════════════════════ */
+const API_BASE = 'http://localhost:8000';
+
+/* ═══════════════════════════════════════════════════════════════
+   Utility Functions
+   ═══════════════════════════════════════════════════════════════ */
+function $(sel, ctx = document) { return ctx.querySelector(sel); }
+function $$(sel, ctx = document) { return [...ctx.querySelectorAll(sel)]; }
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function formatCost(v) { return Number(v).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function formatDate(s) { if (!s) return '-'; return new Date(s).toLocaleString('zh-CN'); }
+function truncate(s, n = 30) { if (!s) return '-'; return s.length > n ? s.slice(0, n) + '…' : s; }
+
+/* ═══════════════════════════════════════════════════════════════
+   API Layer
+   ═══════════════════════════════════════════════════════════════ */
+async function api(method, path, body = null) {
+  const opts = {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+  };
+  if (body && method !== 'GET') opts.body = JSON.stringify(body);
+
+  const res = await fetch(`${API_BASE}${path}`, opts);
+  const json = await res.json();
+
+  if (!res.ok || json.code >= 400) {
+    throw new Error(json.message || `HTTP ${res.status}`);
+  }
+  return json;
+}
+
+const API = {
+  // ── Generic CRUD helpers ──
+  list:   (prefix)        => api('GET',    `/${prefix}/`),
+  get:    (prefix, id)    => api('GET',    `/${prefix}/${id}`),
+  create: (prefix, data)  => api('POST',   `/${prefix}/`, data),
+  update: (prefix, id, d) => api('PUT',    `/${prefix}/${id}`, d),
+  delete: (prefix, id)    => api('DELETE', `/${prefix}/${id}`),
+
+  // ── Special cost item endpoints ──
+  costItemByPart: (partId)       => api('GET', `/cost-items/by-part/${partId}`),
+  calculateCost:  (partId, curId) => api('POST', `/cost-items/calculate/${partId}?currency_id=${curId || 1}`),
+};
+
+const PAGE_PREFIX = {
+  'parts':           'parts',
+  'material-types':  'material-types',
+  'currencies':      'currencies',
+  'regions':         'regions',
+  'units':           'units',
+};
+
+/* ═══════════════════════════════════════════════════════════════
+   Toast
+   ═══════════════════════════════════════════════════════════════ */
+function toast(type, message, duration = 3500) {
+  const container = $('#toastContainer');
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.innerHTML = `<span>${escapeHtml(message)}</span>`;
+  container.appendChild(el);
+
+  const remove = () => {
+    el.classList.add('removing');
+    setTimeout(() => el.remove(), 200);
+  };
+  setTimeout(remove, duration);
+  el.addEventListener('click', remove);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Confirm Dialog
+   ═══════════════════════════════════════════════════════════════ */
+function confirmDialog(title, message) {
+  return new Promise(resolve => {
+    const root = $('#confirmRoot');
+    root.innerHTML = `
+      <div class="confirm-overlay">
+        <div class="confirm-box">
+          <div class="confirm-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <h4>${escapeHtml(title)}</h4>
+          <p>${escapeHtml(message)}</p>
+          <div class="confirm-actions">
+            <button class="btn btn-secondary" id="confirmCancel">取消</button>
+            <button class="btn btn-danger" id="confirmOk">确认删除</button>
+          </div>
+        </div>
+      </div>
+    `;
+    $('#confirmCancel').onclick = () => { root.innerHTML = ''; resolve(false); };
+    $('#confirmOk').onclick = () => { root.innerHTML = ''; resolve(true); };
+    root.querySelector('.confirm-overlay').addEventListener('click', function(e) {
+      if (e.target === this) { root.innerHTML = ''; resolve(false); }
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Modal
+   ═══════════════════════════════════════════════════════════════ */
+function openModal(title, bodyHtml, onSave, { saveLabel = '保存', size = '' } = {}) {
+  const root = $('#modalRoot');
+  root.innerHTML = `
+    <div class="modal-overlay" id="modalOverlay">
+      <div class="modal" style="${size ? `max-width:${size}px` : ''}">
+        <div class="modal-header">
+          <h3>${escapeHtml(title)}</h3>
+          <button class="modal-close" id="modalClose"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        </div>
+        <div class="modal-body">${bodyHtml}</div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" id="modalCancel">取消</button>
+          <button class="btn btn-primary" id="modalSave">${escapeHtml(saveLabel)}</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const close = () => {
+    $('#modalOverlay').classList.add('closing');
+    setTimeout(() => root.innerHTML = '', 150);
+  };
+
+  $('#modalClose').onclick = close;
+  $('#modalCancel').onclick = close;
+  $('#modalOverlay').addEventListener('click', function(e) { if (e.target === this) close(); });
+  $('#modalSave').onclick = async () => {
+    try {
+      await onSave();
+      close();
+    } catch (err) {
+      toast('error', err.message);
+    }
+  };
+}
+
+function getFormData(sel) {
+  const data = {};
+  $$('input, select, textarea', $('#modalRoot')).forEach(el => {
+    if (el.name) {
+      let val = el.value;
+      if (el.type === 'number') val = val === '' ? null : Number(val);
+      data[el.name] = val;
+    }
+  });
+  return data;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Generic CRUD Page Renderer
+   ═══════════════════════════════════════════════════════════════ */
+const PAGE_DEFS = {};
+
+function definePage(key, def) {
+  PAGE_DEFS[key] = def;
+}
+
+// ── Helper to render a standard CRUD table page ──
+function renderCRUDPage(prefix, columns, formFields, options = {}) {
+  const { extraToolbar = '', rowActions = null, onDataLoaded = null } = options;
+
+  return async (container) => {
+    container.innerHTML = `
+      <div class="toolbar">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" placeholder="搜索..." id="tableSearch">
+        </div>
+        <button class="btn btn-primary" id="btnCreate">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          新增
+        </button>
+        <button class="btn btn-secondary" id="btnRefresh">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          刷新
+        </button>
+        ${extraToolbar}
+      </div>
+      <div class="card">
+        <div class="card-body">
+          <div class="table-wrap">
+            <table>
+              <thead><tr>${columns.map(c => `<th>${c.label}</th>`).join('')}<th style="width:100px">操作</th></tr></thead>
+              <tbody id="tableBody"><tr class="loading-row"><td colspan="${columns.length + 1}"><div class="spinner"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    `;
+
+    async function loadData() {
+      const tbody = $('#tableBody');
+      tbody.innerHTML = `<tr class="loading-row"><td colspan="${columns.length + 1}"><div class="spinner"></div></td></tr>`;
+      try {
+        const res = await API.list(prefix);
+        let items = res.data || [];
+        if (onDataLoaded) items = await onDataLoaded(items);
+        renderTable(items);
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="${columns.length + 1}"><div class="empty-state"><p>加载失败: ${escapeHtml(err.message)}</p></div></td></tr>`;
+      }
+    }
+
+    function renderTable(items) {
+      const tbody = $('#tableBody');
+      const searchTerm = ($('#tableSearch')?.value || '').toLowerCase();
+      let filtered = items;
+      if (searchTerm) {
+        filtered = items.filter(item =>
+          columns.some(c => {
+            const val = c.render ? c.render(item) : item[c.key];
+            return String(val ?? '').toLowerCase().includes(searchTerm);
+          })
+        );
+      }
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${columns.length + 1}"><div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg><p>暂无数据</p></div></td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(item => {
+        const cells = columns.map(c => {
+          let val = c.render ? c.render(item) : (item[c.key] ?? '');
+          val = val == null ? '-' : String(val);
+          return `<td>${c.html ? c.html(item) : escapeHtml(val)}</td>`;
+        }).join('');
+
+        const actionsHtml = rowActions
+          ? rowActions(item).map(a => `<button class="btn btn-ghost btn-xs ${a.cls || ''}" data-action="${a.action}" data-id="${item.id}">${escapeHtml(a.label)}</button>`).join('')
+          : `<button class="btn btn-ghost btn-xs" data-action="edit" data-id="${item.id}">编辑</button>
+             <button class="btn btn-ghost btn-xs" data-action="delete" data-id="${item.id}" style="color:var(--danger)">删除</button>`;
+
+        return `<tr>${cells}<td><div class="actions-cell">${actionsHtml}</div></td></tr>`;
+      }).join('');
+
+      // Bind actions
+      $$('button[data-action]', tbody).forEach(btn => {
+        btn.onclick = async () => {
+          const action = btn.dataset.action;
+          const id = parseInt(btn.dataset.id);
+          const item = items.find(i => i.id === id);
+          if (action === 'edit') openEditForm(item);
+          else if (action === 'delete') await handleDelete(id);
+          else if (rowActions) {
+            const a = rowActions(item).find(x => x.action === action);
+            if (a && a.handler) a.handler(item);
+          }
+        };
+      });
+    }
+
+    function openEditForm(item) {
+      openModal('编辑', formFields.map(f => `
+        <div class="form-group">
+          <label>${f.label}${f.required !== false ? '<span class="required">*</span>' : ''}</label>
+          ${f.type === 'select' ? `
+            <select name="${f.key}" ${f.required !== false ? 'required' : ''}>
+              <option value="">请选择</option>
+              ${(f.options || []).map(o => `<option value="${o.value}" ${item[f.key] === o.value ? 'selected' : ''}>${o.label}</option>`).join('')}
+            </select>
+          ` : f.type === 'textarea' ? `
+            <textarea name="${f.key}" ${f.required !== false ? 'required' : ''}>${escapeHtml(item[f.key] ?? '')}</textarea>
+          ` : `
+            <input type="${f.type || 'text'}" name="${f.key}" value="${escapeHtml(item[f.key] ?? '')}" ${f.required !== false ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''}>
+          `}
+          ${f.hint ? `<div class="hint">${f.hint}</div>` : ''}
+        </div>
+      `).join(''), async () => {
+        const data = getFormData();
+        if (formFields.validate) { const err = formFields.validate(data); if (err) throw new Error(err); }
+        await API.update(prefix, item.id, data);
+        toast('success', '更新成功');
+        await loadData();
+      });
+    }
+
+    async function handleDelete(id) {
+      const ok = await confirmDialog('确认删除', `确定要删除 ID 为 ${id} 的记录吗？此操作不可恢复。`);
+      if (!ok) return;
+      try {
+        await API.delete(prefix, id);
+        toast('success', '删除成功');
+        await loadData();
+      } catch (err) {
+        toast('error', `删除失败: ${err.message}`);
+      }
+    }
+
+    // Event bindings
+    $('#btnRefresh').onclick = loadData;
+    $('#tableSearch').addEventListener('input', () => {
+      loadData().then(() => {
+        // re-render with current search - loadData already filters
+      });
+    });
+
+    $('#btnCreate').onclick = () => {
+      openModal('新增', formFields.map(f => `
+        <div class="form-group">
+          <label>${f.label}${f.required !== false ? '<span class="required">*</span>' : ''}</label>
+          ${f.type === 'select' ? `
+            <select name="${f.key}" ${f.required !== false ? 'required' : ''}>
+              <option value="">请选择</option>
+              ${(f.options || []).map(o => `<option value="${o.value}">${o.label}</option>`).join('')}
+            </select>
+          ` : f.type === 'textarea' ? `
+            <textarea name="${f.key}" ${f.required !== false ? 'required' : ''}></textarea>
+          ` : `
+            <input type="${f.type || 'text'}" name="${f.key}" ${f.required !== false ? 'required' : ''} ${f.step ? `step="${f.step}"` : ''} ${f.default !== undefined ? `value="${f.default}"` : ''}>
+          `}
+          ${f.hint ? `<div class="hint">${f.hint}</div>` : ''}
+        </div>
+      `).join(''), async () => {
+        const data = getFormData();
+        if (formFields.validate) { const err = formFields.validate(data); if (err) throw new Error(err); }
+        await API.create(prefix, data);
+        toast('success', '创建成功');
+        await loadData();
+      });
+    };
+
+    // Initial load
+    await loadData();
+  };
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Page Definitions
+   ═══════════════════════════════════════════════════════════════ */
+
+// ── Dashboard ──────────────────────────────────────────────────
+definePage('dashboard', {
+  title: '概览',
+  render: async (container) => {
+    container.innerHTML = `
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-card copper" data-page="parts"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div><div class="stat-value" id="statParts">-</div><div class="stat-label">零件总数</div></div>
+        <div class="stat-card teal" style="cursor:default"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></div><div class="stat-value" id="statBoms">-</div><div class="stat-label">物料清单条目</div></div>
+        <div class="stat-card green" style="cursor:default"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><div class="stat-value" id="statCosts">-</div><div class="stat-label">成本记录</div></div>
+        <div class="stat-card amber" data-page="material-types"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg></div><div class="stat-value" id="statMatTypes">-</div><div class="stat-label">物料类型</div></div>
+        <div class="stat-card copper" data-page="currencies"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="6" x2="12" y2="18"/><path d="M15 9.5a2.5 2.5 0 0 0-5 0c0 2.5 5 2 5 5a2.5 2.5 0 0 1-5 0"/></svg></div><div class="stat-value" id="statCurrencies">-</div><div class="stat-label">币别</div></div>
+        <div class="stat-card teal" data-page="regions"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div><div class="stat-value" id="statRegions">-</div><div class="stat-label">地区</div></div>
+        <div class="stat-card green" data-page="units"><div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h3l1.5 6h9L18 4h3"/><path d="M6.5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/><path d="M16.5 15a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg></div><div class="stat-value" id="statUnits">-</div><div class="stat-label">单位</div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3>快速操作</h3></div>
+        <div class="card-body padded" style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="quickAddPart"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 新增零件</button>
+          <button class="btn btn-secondary" id="quickAddBom"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> 新增组装件</button>
+          <button class="btn btn-secondary" id="quickCalcCost"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> 计算成本</button>
+        </div>
+      </div>
+    `;
+
+    // Load stats
+    const endpoints = [
+      { key: 'parts', el: 'statParts' },
+      { key: 'boms', el: 'statBoms' },
+      { key: 'cost-items', el: 'statCosts' },
+      { key: 'material-types', el: 'statMatTypes' },
+      { key: 'currencies', el: 'statCurrencies' },
+      { key: 'regions', el: 'statRegions' },
+      { key: 'units', el: 'statUnits' },
+    ];
+
+    await Promise.all(endpoints.map(async ep => {
+      try {
+        const res = await API.list(ep.key);
+        $(`#${ep.el}`).textContent = (res.data || []).length;
+      } catch { $(`#${ep.el}`).textContent = '?'; }
+    }));
+
+    $('#quickAddPart').onclick = () => navigateTo('parts', true);
+    $('#quickAddBom').onclick = () => navigateTo('parts');
+    $('#quickCalcCost').onclick = () => navigateTo('parts');
+
+    // 概览卡片点击跳转
+    $$('.stat-card[data-page]').forEach(card => {
+      card.addEventListener('click', () => navigateTo(card.dataset.page));
+    });
+  }
+});
+
+// ── Parts ──────────────────────────────────────────────────────
+definePage('parts', {
+  title: '零件管理',
+  render: async (container) => {
+    let matTypes = [];
+    try {
+      const res = await API.list('material-types');
+      matTypes = res.data || [];
+    } catch { /* ignore */ }
+    let _curTab = 'single';
+
+    async function switchTab(tab) {
+      _curTab = tab;
+      $$('.tab-btn', container).forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
+      const singleEl = document.getElementById('singlePartsWrap');
+      const assemEl = document.getElementById('assemblyPartsWrap');
+      if (singleEl) singleEl.style.display = tab === 'single' ? '' : 'none';
+      if (assemEl) assemEl.style.display = tab === 'assembly' ? '' : 'none';
+      if (tab === 'single') await loadSingleParts();
+      else await loadAssemblyParts();
+    }
+
+    container.innerHTML = `
+      <div class="tabs" style="margin-bottom:16px">
+        <button class="tab-btn active" data-tab="single">单个零件</button>
+        <button class="tab-btn" data-tab="assembly">组装件</button>
+      </div>
+
+      <div id="singlePartsWrap">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="搜索单个零件..." id="singleSearch">
+          </div>
+          <button class="btn btn-primary" id="btnCreatePart">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新增零件
+          </button>
+          <button class="btn btn-secondary" id="btnRefreshSingle">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            刷新
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>单个零件</h3></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>编码</th><th>名称</th><th>物料类型</th><th>材料成本</th><th>总成本</th><th style="width:200px">操作</th></tr></thead>
+                <tbody id="singlePartsBody"><tr class="loading-row"><td colspan="6"><div class="spinner"></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="assemblyPartsWrap" style="display:none">
+        <div class="toolbar">
+          <div class="search-box">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" placeholder="搜索组装件..." id="assemblySearch">
+          </div>
+          <button class="btn btn-primary" id="btnAddAssembly">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            新增组装件
+          </button>
+          <button class="btn btn-secondary" id="btnRefreshAssembly">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            刷新
+          </button>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>组装件列表</h3></div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>编码</th><th>名称</th><th>总成本</th><th>子件数</th><th style="width:200px">操作</th></tr></thead>
+                <tbody id="assemblyPartsBody"><tr class="loading-row"><td colspan="5"><div class="spinner"></div></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 选项卡切换
+    $$('.tab-btn', container).forEach(el => el.addEventListener('click', () => switchTab(el.dataset.tab)));
+
+    // ── 单个零件 ──
+    $('#btnCreatePart').onclick = () => openPartForm(null);
+    $('#btnRefreshSingle').onclick = loadSingleParts;
+    $('#singleSearch').addEventListener('input', loadSingleParts);
+
+    async function loadSingleParts() {
+      const tbody = $('#singlePartsBody');
+      tbody.innerHTML = `<tr class="loading-row"><td colspan="6"><div class="spinner"></div></td></tr>`;
+      try {
+        const [partsRes, costRes] = await Promise.all([
+          API.list('parts'),
+          API.list('cost-items'),
+        ]);
+        const allParts = partsRes.data || [];
+        const costMap = {};
+        (costRes.data || []).forEach(c => { costMap[c.part_id] = c; });
+
+        // 只显示非组装件（不在 BOM 中作为父零件的）
+        const bomRes = await API.list('boms');
+        const parentIds = new Set((bomRes.data || []).map(b => b.parent_part_id));
+        let parts = allParts.filter(p => !parentIds.has(p.id));
+
+        const searchTerm = ($('#singleSearch')?.value || '').toLowerCase();
+        if (searchTerm) {
+          parts = parts.filter(p =>
+            (p.code || '').toLowerCase().includes(searchTerm) ||
+            (p.name || '').toLowerCase().includes(searchTerm)
+          );
+        }
+
+        if (parts.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>${searchTerm ? '未找到匹配的单个零件' : '暂无单个零件，请先新增'}</p></div></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = parts.map(p => {
+          const cost = costMap[p.id];
+          const matName = matTypes.find(m => m.id === p.material_type_id)?.name || `ID:${p.material_type_id}`;
+          return `<tr>
+            <td><span class="code-cell">${escapeHtml(p.code)}</span></td>
+            <td>${escapeHtml(p.name)}</td>
+            <td>${escapeHtml(matName)}</td>
+            <td><span class="cost-cell">${cost ? formatCost(cost.material_cost) : '-'}</span></td>
+            <td><span class="cost-cell total">${cost ? formatCost(cost.total_cost) : '-'}</span></td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-ghost btn-xs" data-action="calc" data-id="${p.id}">计算成本</button>
+                <button class="btn btn-ghost btn-xs" data-action="edit" data-id="${p.id}">编辑</button>
+                <button class="btn btn-ghost btn-xs" data-action="delete" data-id="${p.id}" style="color:var(--danger)">删除</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+
+        $$('button[data-action]', tbody).forEach(btn => {
+          btn.onclick = async () => {
+            const id = parseInt(btn.dataset.id);
+            if (btn.dataset.action === 'calc') await calcPartCost(id);
+            else if (btn.dataset.action === 'edit') openPartForm(allParts.find(p => p.id === id));
+            else if (btn.dataset.action === 'delete') await handleDelete(id);
+          };
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><p>加载失败: ${escapeHtml(err.message)}</p></div></td></tr>`;
+      }
+    }
+
+    // ── 组装件 ──
+    $('#btnAddAssembly').onclick = openAddAssemblyForm;
+    $('#btnRefreshAssembly').onclick = loadAssemblyParts;
+    $('#assemblySearch').addEventListener('input', loadAssemblyParts);
+
+    async function loadAssemblyParts() {
+      const tbody = $('#assemblyPartsBody');
+      tbody.innerHTML = `<tr class="loading-row"><td colspan="5"><div class="spinner"></div></td></tr>`;
+      try {
+        const [partsRes, costRes, bomRes] = await Promise.all([
+          API.list('parts'),
+          API.list('cost-items'),
+          API.list('boms'),
+        ]);
+        const parentIds = new Set((bomRes.data || []).map(b => b.parent_part_id));
+        const allParts = partsRes.data || [];
+        let parts = allParts.filter(p => parentIds.has(p.id));
+        const costMap = {};
+        (costRes.data || []).forEach(c => { costMap[c.part_id] = c; });
+        const childCounts = {};
+        (bomRes.data || []).forEach(b => { if (b.parent_part_id) childCounts[b.parent_part_id] = (childCounts[b.parent_part_id] || 0) + 1; });
+
+        const searchTerm = ($('#assemblySearch')?.value || '').toLowerCase();
+        if (searchTerm) {
+          parts = parts.filter(p =>
+            (p.code || '').toLowerCase().includes(searchTerm) ||
+            (p.name || '').toLowerCase().includes(searchTerm)
+          );
+        }
+
+        if (parts.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><p>${searchTerm ? '未找到匹配的组装件' : '暂无组装件，请先通过"新增组装件"添加 BOM 关系'}</p></div></td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = parts.map(p => {
+          const cost = costMap[p.id];
+          return `<tr>
+            <td><span class="code-cell">${escapeHtml(p.code)}</span></td>
+            <td>${escapeHtml(p.name)}</td>
+            <td><span class="cost-cell total">${cost ? formatCost(cost.total_cost) : '-'}</span></td>
+            <td>${childCounts[p.id] || 0}</td>
+            <td>
+              <div class="actions-cell">
+                <button class="btn btn-ghost btn-xs" data-action="detail" data-id="${p.id}">查看BOM</button>
+                <button class="btn btn-ghost btn-xs" data-action="calc" data-id="${p.id}">计算成本</button>
+                <button class="btn btn-ghost btn-xs" data-action="delete" data-id="${p.id}" style="color:var(--danger)">删除BOM</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+
+        $$('button[data-action]', tbody).forEach(btn => {
+          btn.onclick = async () => {
+            const id = parseInt(btn.dataset.id);
+            if (btn.dataset.action === 'detail') showAssemblyDetail(id);
+            else if (btn.dataset.action === 'calc') await calcAssemblyCost(id);
+            else if (btn.dataset.action === 'delete') await deleteBomRelations(id);
+          };
+        });
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state"><p>加载失败: ${escapeHtml(err.message)}</p></div></td></tr>`;
+      }
+    }
+
+    // ── 新增组装件（创建 BOM 关系） ──
+    function openAddAssemblyForm() {
+      (async () => {
+        const allParts = (await API.list('parts')).data || [];
+        const matOptions = matTypes.map(m =>
+          `<option value="${m.id}">${escapeHtml(m.name)} (${escapeHtml(m.code)})</option>`
+        ).join('');
+        const partOpts = allParts.map(p =>
+          `<option value="${p.id}">[${escapeHtml(p.code)}] ${escapeHtml(p.name)}</option>`
+        ).join('');
+
+        let childRows = [];
+
+        function renderChildRows() {
+          const container = document.getElementById('childRowsContainer');
+          if (!container) return;
+          if (childRows.length === 0) {
+            container.innerHTML = '<div style="padding:12px;text-align:center;color:var(--text-muted);font-size:.82rem">暂无子件，请点击"添加子件"</div>';
+            return;
+          }
+          container.innerHTML = childRows.map((r, idx) => `
+            <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">
+              <select data-child-part="${idx}" style="flex:1;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.82rem">
+                <option value="">选择子零件</option>
+                ${partOpts}
+              </select>
+              <input type="number" data-child-qty="${idx}" value="${r.quantity}" step="0.01" min="0.01" style="width:80px;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.82rem" placeholder="用量">
+              <button class="btn btn-ghost btn-xs" data-remove-idx="${idx}" style="color:var(--danger);padding:6px 8px">✕</button>
+            </div>
+          `).join('');
+          // 恢复选中值
+          childRows.forEach((r, idx) => {
+            const sel = container.querySelector(`[data-child-part="${idx}"]`);
+            if (sel && r.part_id) sel.value = r.part_id;
+          });
+        }
+
+        openModal('新增组装件', `
+          <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border-light)">
+            <div style="font-size:.85rem;font-weight:600;margin-bottom:10px">父零件信息（新建）</div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>零件编码<span class="required">*</span></label>
+                <input type="text" id="assemCode" required placeholder="如 Z500">
+              </div>
+              <div class="form-group">
+                <label>零件名称<span class="required">*</span></label>
+                <input type="text" id="assemName" required placeholder="如 智能机器人">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>物料类型<span class="required">*</span></label>
+                <select id="assemMatType" required>
+                  <option value="">请选择</option>
+                  ${matOptions}
+                </select>
+              </div>
+              <div class="form-group">
+                <label>描述</label>
+                <input type="text" id="assemDesc" placeholder="可选">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+              <div style="font-size:.85rem;font-weight:600">BOM 子件列表</div>
+              <button class="btn btn-secondary btn-sm" id="addChildRowBtn">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                添加子件
+              </button>
+            </div>
+            <div style="font-size:.75rem;color:var(--text-muted);margin-bottom:8px">添加此组装件包含的子零件及用量</div>
+            <div id="childRowsContainer">
+              <div style="padding:12px;text-align:center;color:var(--text-muted);font-size:.82rem">暂无子件，请点击"添加子件"</div>
+            </div>
+          </div>
+        `, async () => {
+          // 收集表单
+          const code = $('#assemCode').value.trim();
+          const name = $('#assemName').value.trim();
+          const matTypeId = parseInt($('#assemMatType').value);
+          const desc = $('#assemDesc').value.trim();
+
+          if (!code) throw new Error('请输入零件编码');
+          if (!name) throw new Error('请输入零件名称');
+          if (!matTypeId) throw new Error('请选择物料类型');
+
+          // 收集子件（从 DOM 读取）
+          const rows = [];
+          const container = document.getElementById('childRowsContainer');
+          if (container) {
+            container.querySelectorAll('[data-child-part]').forEach(sel => {
+              const idx = parseInt(sel.dataset.childPart);
+              const qtyInp = container.querySelector(`[data-child-qty="${idx}"]`);
+              const partId = parseInt(sel.value);
+              const qty = qtyInp ? parseFloat(qtyInp.value) : 0;
+              if (partId && qty > 0) rows.push({ part_id: partId, quantity: qty });
+            });
+          }
+          if (rows.length === 0) throw new Error('请至少添加一个子零件');
+
+          // 1. 创建父零件
+          const parentRes = await API.create('parts', {
+            code, name, description: desc || null, material_type_id: matTypeId,
+          });
+          const parentId = parentRes.data.id;
+
+          // 2. 创建所有 BOM 关系
+          for (const r of rows) {
+            await API.create('boms', {
+              parent_part_id: parentId,
+              child_part_id: r.part_id,
+              quantity: r.quantity,
+            });
+          }
+
+          toast('success', `组装件「${name}」创建成功，共 ${rows.length} 个子件`);
+          await loadAssemblyParts();
+        }, { saveLabel: '创建', size: 540 });
+
+        // 绑定动态子件事件
+        setTimeout(() => {
+          const ctn = document.getElementById('childRowsContainer');
+          const addBtn = document.getElementById('addChildRowBtn');
+          if (addBtn) {
+            addBtn.addEventListener('click', () => {
+              childRows.push({ part_id: '', quantity: 1 });
+              renderChildRows();
+            });
+          }
+          // 事件委托：删除子件行
+          if (ctn) {
+            ctn.addEventListener('click', (e) => {
+              const btn = e.target.closest('[data-remove-idx]');
+              if (btn) {
+                const idx = parseInt(btn.dataset.removeIdx);
+                if (!isNaN(idx)) { childRows.splice(idx, 1); renderChildRows(); }
+              }
+            });
+          }
+        }, 100);
+      })();
+    }
+
+    async function calcAssemblyCost(partId) {
+      try {
+        const res = await API.calculateCost(partId, 1);
+        toast('success', `计算完成，总成本: ¥${formatCost(res.data.total_cost)}`);
+        await loadAssemblyParts();
+      } catch (err) {
+        toast('error', `计算失败: ${err.message}`);
+      }
+    }
+
+    async function deleteBomRelations(partId) {
+      const ok = await confirmDialog('确认删除', '确定要删除此组装件的所有 BOM 关联吗？零件本身不会被删除。');
+      if (!ok) return;
+      try {
+        const bomRes = await api('GET', '/boms/by-parent/' + partId);
+        const children = bomRes.data || [];
+        for (const c of children) {
+          if (c.id) await API.delete('boms', c.id);
+        }
+        toast('success', `已删除 ${children.length} 条 BOM 关系`);
+        await loadAssemblyParts();
+      } catch (err) {
+        toast('error', `删除失败: ${err.message}`);
+      }
+    }
+
+    // ── 单个零件成本计算 ──
+    async function calcPartCost(partId) {
+      try {
+        const res = await API.calculateCost(partId, 1);
+        const d = res.data;
+        const mat = parseFloat(d.material_cost) || 0;
+        const mfg = parseFloat(d.manufacturing_cost) || 0;
+        const ovh = parseFloat(d.overhead_cost) || 0;
+        const tot = parseFloat(d.total_cost) || (mat + mfg + ovh);
+
+        openModal('成本分析', `
+          <div style="margin-bottom:16px">
+            <div class="calc-result-grid" style="margin-bottom:16px">
+              <div class="calc-item"><div class="calc-label">材料成本</div><div class="calc-value">¥${formatCost(mat)}</div></div>
+              <div class="calc-item"><div class="calc-label">制造成本</div><div class="calc-value">¥${formatCost(mfg)}</div></div>
+              <div class="calc-item"><div class="calc-label">间接费用</div><div class="calc-value">¥${formatCost(ovh)}</div></div>
+              <div class="calc-item total"><div class="calc-label">总成本</div><div class="calc-value">¥${formatCost(tot)}</div></div>
+            </div>
+            <div id="costChartModal" style="width:100%;height:300px"></div>
+          </div>
+        `, async () => {}, { saveLabel: '关闭' });
+
+        const costItems = [
+          { label: '材料成本', value: mat, color: '#b8753e' },
+          { label: '制造成本', value: mfg, color: '#3a7ca5' },
+          { label: '间接费用', value: ovh, color: '#3d8b5e' },
+        ].filter(item => item.value > 0);
+
+        setTimeout(() => {
+          const chartDiv = document.getElementById('costChartModal');
+          if (chartDiv && costItems.length > 0) {
+            Plotly.newPlot(chartDiv, [{
+              type: 'pie',
+              values: costItems.map(i => i.value),
+              labels: costItems.map(i => i.label),
+              marker: { colors: costItems.map(i => i.color) },
+              textinfo: 'label+percent',
+              hovertemplate: '%{label}: ¥%{value:,.2f}<extra></extra>',
+              sort: false
+            }], {
+              title: { text: '成本构成分析', font: { family: 'Outfit, system-ui', size: 16 } },
+              margin: { t: 50, b: 20, l: 20, r: 20 },
+              paper_bgcolor: 'rgba(0,0,0,0)',
+              font: { family: 'system-ui, sans-serif' }
+            }, { responsive: true, displayModeBar: false });
+          }
+        }, 100);
+
+        await loadSingleParts();
+      } catch (err) {
+        toast('error', `计算失败: ${err.message}`);
+      }
+    }
+
+    // ── 零件表单 ──
+    function openPartForm(part) {
+      const isEdit = !!part;
+      const matOptions = matTypes.map(m =>
+        `<option value="${m.id}" ${part?.material_type_id === m.id ? 'selected' : ''}>${escapeHtml(m.name)} (${escapeHtml(m.code)})</option>`
+      ).join('');
+
+      (async () => {
+        let matCost = '';
+        if (isEdit) {
+          try {
+            const costRes = await API.costItemByPart(part.id);
+            if (costRes?.data) matCost = costRes.data.material_cost;
+          } catch { /* no cost item yet */ }
+        }
+
+        openModal(isEdit ? '编辑零件' : '新增零件', `
+          <div class="form-group">
+            <label>零件编码<span class="required">*</span></label>
+            <input type="text" name="code" value="${escapeHtml(part?.code ?? '')}" required>
+          </div>
+          <div class="form-group">
+            <label>零件名称<span class="required">*</span></label>
+            <input type="text" name="name" value="${escapeHtml(part?.name ?? '')}" required>
+          </div>
+          <div class="form-group">
+            <label>描述</label>
+            <textarea name="description">${escapeHtml(part?.description ?? '')}</textarea>
+          </div>
+          <div class="form-group">
+            <label>物料类型<span class="required">*</span></label>
+            <select name="material_type_id" required>
+              <option value="">请选择</option>
+              ${matOptions}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>材料成本</label>
+            <input type="number" name="material_cost" value="${matCost}" step="0.01" min="0">
+            <div class="hint">单个零件录入材料成本后保存，系统将自动计算制造成本(20%)、间接费(10%)和总成本</div>
+          </div>
+        `, async () => {
+          const data = getFormData();
+          const matCostVal = parseFloat(data.material_cost) || 0;
+          delete data.material_cost;
+
+          let savedPart;
+          if (isEdit) savedPart = await API.update('parts', part.id, data);
+          else savedPart = await API.create('parts', data);
+
+          if (matCostVal > 0) {
+            const partId = savedPart.data.id;
+            let existingCost;
+            try { existingCost = await API.costItemByPart(partId); } catch { /* ignore */ }
+            if (existingCost?.data) {
+              await API.update('cost-items', existingCost.data.id, {
+                part_id: partId,
+                currency_id: existingCost.data.currency_id,
+                material_cost: matCostVal,
+                manufacturing_cost: existingCost.data.manufacturing_cost,
+                overhead_cost: existingCost.data.overhead_cost,
+                calculation_rule: existingCost.data.calculation_rule,
+              });
+            } else {
+              await API.create('cost-items', {
+                part_id: partId, currency_id: 1,
+                material_cost: matCostVal, manufacturing_cost: 0, overhead_cost: 0,
+              });
+            }
+            await API.calculateCost(partId, 1);
+          }
+
+          toast('success', isEdit ? '更新成功' : '创建成功');
+          await loadSingleParts();
+        }, { saveLabel: '保存', size: 480 });
+      })();
+    }
+
+    // ── 删除 ──
+    async function handleDelete(id) {
+      const ok = await confirmDialog('确认删除', '确定要删除此零件吗？此操作不可恢复。');
+      if (!ok) return;
+      try {
+        await API.delete('parts', id);
+        toast('success', '删除成功');
+        await loadSingleParts();
+      } catch (err) {
+        toast('error', `删除失败: ${err.message}`);
+      }
+    }
+
+    // 默认加载单个零件
+    await loadSingleParts();
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   全局函数：组装件 BOM 详情视图
+   ═══════════════════════════════════════════════════════════════ */
+let _cachedAllParts = null;
+
+async function _loadAllParts() {
+  if (!_cachedAllParts) {
+    try {
+      const r = await API.list('parts');
+      _cachedAllParts = r.data || [];
+    } catch { _cachedAllParts = []; }
+  }
+  return _cachedAllParts;
+}
+
+async function showAssemblyDetail(partId) {
+  const container = $('#contentArea');
+  const allParts = await _loadAllParts();
+  const pageTitle = $('#pageTitle');
+
+  // ── 渲染详情页头部 ──
+  container.innerHTML = '<div style="text-align:center;padding:40px"><div class="spinner"></div></div>';
+
+  let part = null;
+  try {
+    const partRes = await API.get('parts', partId);
+    part = partRes.data;
+  } catch { /* ignore */ }
+
+  const partName = part ? escapeHtml(part.name) : '零件 #' + partId;
+  const partCode = part ? escapeHtml(part.code) : '';
+  pageTitle.textContent = partName;
+
+  container.innerHTML = `
+    <div style="margin-bottom:16px">
+      <button class="btn btn-ghost" id="btnBackToParts">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        返回零件列表
+      </button>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h3>${partName} <span class="code-cell">${partCode}</span></h3>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-primary btn-sm" id="btnCalcAssemb">计算成本</button>
+          <button class="btn btn-secondary btn-sm" id="btnAddChildPart">添加子件</button>
+        </div>
+      </div>
+      <div class="card-body padded" id="assemblyDetailBody">
+        <div style="text-align:center;padding:30px"><div class="spinner"></div></div>
+      </div>
+    </div>
+  `;
+
+  $('#btnBackToParts').onclick = () => {
+    pageTitle.textContent = '零件管理';
+    navigateTo('parts');
+  };
+  $('#btnCalcAssemb').onclick = async () => {
+    const btn = $('#btnCalcAssemb');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> 计算中...';
+    try {
+      await API.calculateCost(partId, 1);
+      toast('success', '计算完成');
+      await _loadAssemblyDetail(partId);
+    } catch (err) {
+      toast('error', '计算失败: ' + err.message);
+    }
+    btn.disabled = false;
+    btn.innerHTML = '计算成本';
+  };
+  $('#btnAddChildPart').onclick = () => _openAddChildForm(partId, allParts);
+
+  await _loadAssemblyDetail(partId);
+}
+
+async function _loadAssemblyDetail(partId) {
+  const body = $('#assemblyDetailBody');
+  try {
+    const [chRes, costRes] = await Promise.all([
+      api('GET', '/boms/by-parent/' + partId),
+      API.costItemByPart(partId).catch(() => null),
+    ]);
+    const children = chRes.data || [];
+    const cost = costRes?.data;
+    const cSum = children.reduce((s, c) => s + c.subtotal, 0);
+
+    let html = '';
+
+    // Cost summary（组装件：材料成本=子件汇总，制造费用=组装费，无间接费）
+    if (cost) {
+      html += '<div class="calc-result-grid" style="margin-bottom:16px">' +
+        '<div class="calc-item"><div class="calc-label">材料成本（子件汇总）</div><div class="calc-value">¥' + formatCost(cost.material_cost) + '</div></div>' +
+        '<div class="calc-item"><div class="calc-label">组装费</div><div class="calc-value">¥' + formatCost(cost.manufacturing_cost) + '</div></div>' +
+        '<div class="calc-item total"><div class="calc-label">总成本</div><div class="calc-value">¥' + formatCost(cost.total_cost) + '</div></div>' +
+      '</div>';
+    } else {
+      html += '<div style="padding:14px 0;color:var(--text-muted);font-size:.85rem">暂无成本数据，请点击"计算成本"生成</div>';
+    }
+
+    // Assembly fee input
+    const curFee = cost ? cost.manufacturing_cost : 0;
+    html += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;padding:12px 16px;background:var(--surface-alt);border-radius:var(--radius);border:1px solid var(--border-light)">' +
+      '<label style="font-size:.85rem;font-weight:550;white-space:nowrap">组装费</label>' +
+      '<input type="number" id="assemblyFeeInput" value="' + curFee + '" step="0.01" min="0" style="width:140px;padding:7px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:.85rem">' +
+      '<button class="btn btn-secondary btn-sm" id="saveAssembFee">保存组装费</button>' +
+      '<span style="font-size:.75rem;color:var(--text-muted)">本零件装配加工费，保存后点击"计算成本"生效</span>' +
+    '</div>';
+
+    // BOM children table
+    if (children.length > 0) {
+      html += '<div style="font-size:.85rem;font-weight:600;margin-bottom:8px">BOM 组成明细</div>';
+      html += '<div class="table-wrap"><table><thead><tr><th>子件编码</th><th>子件名称</th><th>用量</th><th>单价</th><th>小计</th></tr></thead><tbody>';
+      children.forEach(c => {
+        html += '<tr>' +
+          '<td><span class="code-cell">' + escapeHtml(c.child_code) + '</span></td>' +
+          '<td>' + escapeHtml(c.child_name) + '</td>' +
+          '<td>' + c.quantity + '</td>' +
+          '<td><span class="cost-cell">' + formatCost(c.total_cost) + '</span></td>' +
+          '<td><span class="cost-cell total">' + formatCost(c.subtotal) + '</span></td>' +
+        '</tr>';
+      });
+      html += '</tbody></table></div>';
+      html += '<div style="margin-top:10px;display:flex;justify-content:flex-end">' +
+        '<div style="min-width:180px;display:flex;justify-content:space-between;padding:8px 12px;background:var(--surface-alt);border-radius:var(--radius-sm);font-weight:600">' +
+        '<span>子件小计</span><span class="cost-cell total">' + formatCost(cSum) + '</span></div></div>';
+    } else {
+      html += '<div style="text-align:center;padding:20px;color:var(--text-muted)">此组装件暂无 BOM 子项，请点击"添加子件"</div>';
+    }
+
+    body.innerHTML = html;
+
+    // 绑定组装费保存
+    const feeBtn = $('#saveAssembFee');
+    if (feeBtn) {
+      feeBtn.onclick = async () => {
+        const fee = parseFloat($('#assemblyFeeInput').value) || 0;
+        feeBtn.disabled = true;
+        feeBtn.textContent = '保存中...';
+        try {
+          let existingCost;
+          try { existingCost = await API.costItemByPart(partId); } catch { /* ignore */ }
+          if (existingCost?.data) {
+            await API.update('cost-items', existingCost.data.id, {
+              part_id: partId,
+              currency_id: existingCost.data.currency_id,
+              material_cost: existingCost.data.material_cost,
+              manufacturing_cost: fee,
+              overhead_cost: existingCost.data.overhead_cost,
+              calculation_rule: existingCost.data.calculation_rule,
+            });
+          } else {
+            await API.create('cost-items', {
+              part_id: partId,
+              currency_id: 1,
+              material_cost: 0,
+              manufacturing_cost: fee,
+              overhead_cost: 0,
+            });
+          }
+          toast('success', '组装费已保存，请点击"计算成本"生效');
+          await _loadAssemblyDetail(partId);
+        } catch (err) {
+          toast('error', err.message);
+          feeBtn.disabled = false;
+          feeBtn.textContent = '保存组装费';
+        }
+      };
+    }
+  } catch (err) {
+    body.innerHTML = '<div style="text-align:center;color:var(--danger);padding:20px"><p>加载失败: ' + escapeHtml(err.message) + '</p></div>';
+  }
+}
+
+function _openAddChildForm(parentId, allParts) {
+  const partOpts = allParts.map(p =>
+    '<option value="' + p.id + '">[' + escapeHtml(p.code) + '] ' + escapeHtml(p.name) + '</option>'
+  ).join('');
+  openModal('添加子件', `
+    <div class="form-group">
+      <label>子零件<span class="required">*</span></label>
+      <select id="addChildPartId" required>
+        <option value="">请选择子零件</option>
+        ${partOpts}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>用量<span class="required">*</span></label>
+      <input type="number" id="addChildQty" value="1" step="0.01" min="0.01" required>
+    </div>
+  `, async () => {
+    const childId = parseInt($('#addChildPartId').value);
+    const quantity = parseFloat($('#addChildQty').value) || 1;
+    if (!childId) throw new Error('请选择子零件');
+    if (quantity <= 0) throw new Error('用量必须大于 0');
+    await API.create('boms', { parent_part_id: parentId, child_part_id: childId, quantity });
+    toast('success', '子件已添加');
+    showAssemblyDetail(parentId);
+  }, { saveLabel: '添加', size: 440 });
+}
+
+// ── Material Types ─────────────────────────────────────────────
+definePage('material-types', {
+  title: '物料类型',
+  render: renderCRUDPage('material-types',
+    [
+      { key: 'id', label: 'ID' },
+      { key: 'code', label: '编码', html: (i) => `<span class="code-cell">${escapeHtml(i.code)}</span>` },
+      { key: 'name', label: '名称' },
+      { key: 'description', label: '描述', render: (i) => truncate(i.description, 50) },
+      { key: 'created_at', label: '创建时间', render: (i) => formatDate(i.created_at) },
+    ],
+    [
+      { key: 'name', label: '名称', type: 'text', required: true },
+      { key: 'code', label: '编码', type: 'text', required: true, hint: '唯一标识，如 RAW, SEMI' },
+      { key: 'description', label: '描述', type: 'textarea' },
+    ]
+  )
+});
+
+// ── Currencies ─────────────────────────────────────────────────
+definePage('currencies', {
+  title: '币别管理',
+  render: renderCRUDPage('currencies',
+    [
+      { key: 'id', label: 'ID' },
+      { key: 'code', label: '编码', html: (i) => `<span class="code-cell">${escapeHtml(i.code)}</span>` },
+      { key: 'name', label: '名称' },
+      { key: 'description', label: '描述', render: (i) => truncate(i.description, 50) },
+      { key: 'created_at', label: '创建时间', render: (i) => formatDate(i.created_at) },
+    ],
+    [
+      { key: 'name', label: '名称', type: 'text', required: true },
+      { key: 'code', label: '编码', type: 'text', required: true, hint: '如 CNY, USD, EUR' },
+      { key: 'description', label: '描述', type: 'textarea' },
+    ]
+  )
+});
+
+// ── Regions ────────────────────────────────────────────────────
+definePage('regions', {
+  title: '地区管理',
+  render: renderCRUDPage('regions',
+    [
+      { key: 'id', label: 'ID' },
+      { key: 'code', label: '编码', html: (i) => `<span class="code-cell">${escapeHtml(i.code)}</span>` },
+      { key: 'name', label: '名称' },
+      { key: 'description', label: '描述', render: (i) => truncate(i.description, 50) },
+      { key: 'created_at', label: '创建时间', render: (i) => formatDate(i.created_at) },
+    ],
+    [
+      { key: 'name', label: '名称', type: 'text', required: true },
+      { key: 'code', label: '编码', type: 'text', required: true, hint: '如 CN, US, EU' },
+      { key: 'description', label: '描述', type: 'textarea' },
+    ]
+  )
+});
+
+// ── Units ──────────────────────────────────────────────────────
+definePage('units', {
+  title: '单位管理',
+  render: renderCRUDPage('units',
+    [
+      { key: 'id', label: 'ID' },
+      { key: 'code', label: '编码', html: (i) => `<span class="code-cell">${escapeHtml(i.code)}</span>` },
+      { key: 'name', label: '名称' },
+      { key: 'description', label: '描述', render: (i) => truncate(i.description, 50) },
+      { key: 'created_at', label: '创建时间', render: (i) => formatDate(i.created_at) },
+    ],
+    [
+      { key: 'name', label: '名称', type: 'text', required: true },
+      { key: 'code', label: '编码', type: 'text', required: true, hint: '如 PCS, KG, M' },
+      { key: 'description', label: '描述', type: 'textarea' },
+    ]
+  )
+});
+
+// ── Data Dictionary ────────────────────────────────────────────
+definePage('data-dictionary', {
+  title: '数据字典',
+  render: async (container) => {
+    container.innerHTML = `<div style="text-align:center;padding:40px"><div class="spinner"></div></div>`;
+    try {
+      const res = await api('GET', '/metadata/data-dictionary');
+      const tables = res.tables || [];
+
+      container.innerHTML = tables.map(table => `
+        <div class="card dict-table-card">
+          <div class="card-header">
+            <h3><span class="dict-table-name">${escapeHtml(table.table_name)}</span></h3>
+            <span style="font-size:.78rem;color:var(--text-secondary)">${escapeHtml(table.table_description)}</span>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>字段名</th><th>描述</th><th>类型</th><th>约束</th></tr></thead>
+                <tbody>
+                  ${table.fields.map(f => `
+                    <tr>
+                      <td><div class="dict-field"><span class="code-cell">${escapeHtml(f.field_name)}</span></div></td>
+                      <td>${escapeHtml(f.field_description)}</td>
+                      <td><span style="font-family:var(--font-mono);font-size:.78rem">${escapeHtml(f.data_type)}</span></td>
+                      <td>
+                        ${f.is_primary_key ? '<span class="dict-tag pk">PRIMARY KEY</span> ' : ''}
+                        ${f.is_foreign_key ? `<span class="dict-tag fk">FK → ${escapeHtml(f.references || '')}</span>` : ''}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    } catch (err) {
+      container.innerHTML = `<div class="empty-state"><p>加载失败: ${escapeHtml(err.message)}</p></div>`;
+    }
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Navigation / Router
+   ═══════════════════════════════════════════════════════════════ */
+let currentPage = 'dashboard';
+
+async function navigateTo(page, openCreate = false) {
+  const def = PAGE_DEFS[page];
+  if (!def) return;
+
+  currentPage = page;
+  $('#pageTitle').textContent = def.title;
+
+  // Update nav active state
+  $$('.nav-item').forEach(el => el.classList.remove('active'));
+  const navItem = $(`.nav-item[data-page="${page}"]`);
+  if (navItem) navItem.classList.add('active');
+
+  // Render page
+  const content = $('#contentArea');
+  content.innerHTML = '';
+  await def.render(content);
+
+  // If openCreate was requested, click the create button
+  if (openCreate) {
+    const btn = $('#btnCreate', content);
+    if (btn) setTimeout(() => btn.click(), 200);
+  }
+}
+
+// Nav click handlers
+$$('.nav-item[data-page]').forEach(el => {
+  el.addEventListener('click', () => navigateTo(el.dataset.page));
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Connection Check
+   ═══════════════════════════════════════════════════════════════ */
+async function checkConnection() {
+  const dot = $('#statusDot');
+  const text = $('#statusText');
+  try {
+    await API.list('parts');
+    dot.classList.remove('error');
+    text.textContent = '已连接';
+  } catch {
+    dot.classList.add('error');
+    text.textContent = '未连接';
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Keyboard Shortcuts
+   ═══════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+  const shortcuts = {
+    '1': 'dashboard',
+    '2': 'parts',
+    '3': 'material-types',
+    '4': 'currencies',
+    '5': 'regions',
+    '6': 'units',
+    '7': 'data-dictionary',
+  };
+
+  if (shortcuts[e.key]) {
+    e.preventDefault();
+    navigateTo(shortcuts[e.key]);
+  }
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   Init
+   ═══════════════════════════════════════════════════════════════ */
+(async function init() {
+  await checkConnection();
+  setInterval(checkConnection, 30000);
+  await navigateTo('dashboard');
+})();
+
+/* ═══════════════════════════════════════════════════════════════
+   AI Chat Widget
+   ═══════════════════════════════════════════════════════════════ */
+const chatToggleBtn = $('#chatToggleBtn');
+const chatPanel = $('#chatPanel');
+const chatMessages = $('#chatMessages');
+const chatInput = $('#chatInput');
+const chatSendBtn = $('#chatSendBtn');
+const chatIconOpen = $('#chatIconOpen');
+const chatIconClose = $('#chatIconClose');
+let chatHistory = [];
+
+chatToggleBtn.addEventListener('click', () => {
+  const isOpen = chatPanel.style.display !== 'none';
+  chatPanel.style.display = isOpen ? 'none' : 'flex';
+  chatIconOpen.style.display = isOpen ? 'inline' : 'none';
+  chatIconClose.style.display = isOpen ? 'none' : 'inline';
+  if (!isOpen) chatInput.focus();
+});
+
+function addMessage(role, text) {
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.innerHTML = `<div class="msg-bubble">${text}</div>`;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+  chatHistory.push({ role, content: text });
+  // Keep only last 20 messages
+  if (chatHistory.length > 20) chatHistory = chatHistory.slice(-20);
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'chat-msg bot';
+  div.id = 'typingIndicator';
+  div.innerHTML = '<div class="msg-bubble"><div class="typing-dots"><span></span><span></span><span></span></div></div>';
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function hideTyping() {
+  const el = $('#typingIndicator');
+  if (el) el.remove();
+}
+
+async function sendMessage() {
+  const msg = chatInput.value.trim();
+  if (!msg) return;
+
+  chatInput.value = '';
+  addMessage('user', escapeHtml(msg));
+  showTyping();
+
+  try {
+    const res = await fetch(`${API_BASE}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, history: chatHistory.slice(-10) }),
+    });
+    const json = await res.json();
+    hideTyping();
+    if (json.reply) {
+      // Convert markdown-like formatting to HTML
+      const reply = json.reply
+        .replace(/\n/g, '<br>')
+        .replace(/```(\w*)\n?([\s\S]*?)```/g, '<code>$2</code>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>');
+      addMessage('bot', reply);
+    } else {
+      addMessage('bot', '抱歉，AI 助手暂时无法回答。');
+    }
+  } catch (err) {
+    hideTyping();
+    addMessage('bot', '❌ 请求失败，请检查后端是否正常运行。');
+  }
+}
+
+chatSendBtn.addEventListener('click', sendMessage);
+chatInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+</script>
+
+</body>
+</html>
